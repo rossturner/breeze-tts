@@ -51,6 +51,21 @@ def test_bundled_config_covers_cfg1_cfg4_and_voice_direction() -> None:
     assert voice_direction_text_lengths == [32, 64, 96, 128, 160, 256]
 
 
+def test_bundled_config_prefills_cfg1_voice_clone_as_long_as_cfg_guided() -> None:
+    profile = load_warmup_profile(REPO_ROOT / "configs" / "fast.json")
+
+    def prefill_lengths(branch_batch_size: int) -> list[int]:
+        return [
+            graph.sequence_length
+            for graph in profile.backbone_prefill_graphs
+            if graph.branch_batch_size == branch_batch_size
+        ]
+
+    # A CFG-1 voice clone prefills reference audio frames plus both
+    # transcripts, so ~10 s of reference with a long line exceeds 256.
+    assert prefill_lengths(1) == prefill_lengths(2) == list(range(32, 513, 32))
+
+
 def test_config_requires_decode_graph_for_each_cfg_shape() -> None:
     payload = _payload()
     payload["stages"]["backbone_decode"]["graphs"] = [{"branch_batch_size": 2}]
